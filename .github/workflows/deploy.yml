@@ -10,9 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-    - name: Checkout code
+    - name: Checkout main branch
       uses: actions/checkout@v4
-      
+      with:
+        ref: main
+        
     - name: Setup Git
       run: |
         git config --global user.name 'GitHub Actions'
@@ -22,36 +24,37 @@ jobs:
       run: |
         # Создаем папку для текущей версии
         VERSION_DIR="v${{ github.event.release.tag_name }}"
-        echo "Creating version directory: $VERSION_DIR"
+        echo "📁 Creating version directory: $VERSION_DIR"
         mkdir -p $VERSION_DIR
         
-        # Копируем все файлы в папку версии
-        cp -r *.html ru/ en/ $VERSION_DIR/ || echo "Some files might not exist"
+        # Копируем все файлы сайта в папку версии
+        cp -r *.html ru/ en/ $VERSION_DIR/
         
-        # Создаем файл с информацией о версии
-        echo "{\"version\": \"${{ github.event.release.tag_name }}\", \"date\": \"$(date -I)\"}" > $VERSION_DIR/version.json
+        # Показываем что скопировали
+        echo "📋 Files in version directory:"
+        ls -la $VERSION_DIR/
         
-    - name: Deploy to gh-pages
+    - name: Deploy to gh-pages branch
       run: |
-        # Клонируем ветку gh-pages
-        git fetch origin gh-pages
-        git checkout gh-pages
+        # Клонируем ветку gh-pages с использованием токена
+        git clone --branch gh-pages https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git gh-pages-folder
         
-        # Копируем новую версию
         VERSION_DIR="v${{ github.event.release.tag_name }}"
-        cp -r ../$VERSION_DIR ./
+        echo "🚀 Deploying version: $VERSION_DIR"
         
-        # Обновляем versions.json (упрощенная версия)
-        echo "[]" > versions.json
+        # Копируем новую версию в gh-pages
+        cp -r $VERSION_DIR gh-pages-folder/
         
-        # Коммитим и пушим изменения
+        # Переходим в папку gh-pages и коммитим
+        cd gh-pages-folder
         git add .
-        git commit -m "Deploy version ${{ github.event.release.tag_name }}"
-        git push origin gh-pages
+        git commit -m "🚀 Deploy version ${{ github.event.release.tag_name }}"
+        git push
         
     - name: Show deployment info
       run: |
         echo "🎉 Version ${{ github.event.release.tag_name }} deployed successfully!"
         echo "📱 Your app is available at:"
-        echo "   https://ruslankrutik.github.io/lab4-web-app/v${{ github.event.release.tag_name }}/"
-        echo "   https://ruslankrutik.github.io/lab4-web-app/"
+        echo "   Main site: https://ruslankrutik.github.io/lab4-web-app/"
+        echo "   Version ${{ github.event.release.tag_name }}: https://ruslankrutik.github.io/lab4-web-app/v${{ github.event.release.tag_name }}/"
+        echo "📊 All previous versions remain accessible in their respective folders"
