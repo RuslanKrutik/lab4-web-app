@@ -1,0 +1,57 @@
+name: Deploy to GitHub Pages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:  # Разрешает ручной запуск
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Git
+      run: |
+        git config --global user.name 'GitHub Actions'
+        git config --global user.email 'actions@github.com'
+        
+    - name: Create version directory
+      run: |
+        # Создаем папку для текущей версии
+        VERSION_DIR="v${{ github.event.release.tag_name }}"
+        echo "Creating version directory: $VERSION_DIR"
+        mkdir -p $VERSION_DIR
+        
+        # Копируем все файлы в папку версии
+        cp -r *.html ru/ en/ $VERSION_DIR/ || echo "Some files might not exist"
+        
+        # Создаем файл с информацией о версии
+        echo "{\"version\": \"${{ github.event.release.tag_name }}\", \"date\": \"$(date -I)\"}" > $VERSION_DIR/version.json
+        
+    - name: Deploy to gh-pages
+      run: |
+        # Клонируем ветку gh-pages
+        git fetch origin gh-pages
+        git checkout gh-pages
+        
+        # Копируем новую версию
+        VERSION_DIR="v${{ github.event.release.tag_name }}"
+        cp -r ../$VERSION_DIR ./
+        
+        # Обновляем versions.json (упрощенная версия)
+        echo "[]" > versions.json
+        
+        # Коммитим и пушим изменения
+        git add .
+        git commit -m "Deploy version ${{ github.event.release.tag_name }}"
+        git push origin gh-pages
+        
+    - name: Show deployment info
+      run: |
+        echo "🎉 Version ${{ github.event.release.tag_name }} deployed successfully!"
+        echo "📱 Your app is available at:"
+        echo "   https://ruslankrutik.github.io/lab4-web-app/v${{ github.event.release.tag_name }}/"
+        echo "   https://ruslankrutik.github.io/lab4-web-app/"
