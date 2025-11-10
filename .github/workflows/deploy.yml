@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write  # ✅ Даем права на запись
+  contents: write
 
 jobs:
   deploy:
@@ -25,8 +25,15 @@ jobs:
         
     - name: Create version directory
       run: |
-        # Создаем папку для текущей версии
-        VERSION_DIR="v${{ github.event.release.tag_name }}"
+        # Убираем дублирование "v" в названии папки
+        VERSION_NUMBER="${{ github.event.release.tag_name }}"
+        # Если тег уже начинается с "v", используем как есть, иначе добавляем "v"
+        if [[ $VERSION_NUMBER == v* ]]; then
+          VERSION_DIR="$VERSION_NUMBER"
+        else
+          VERSION_DIR="v$VERSION_NUMBER"
+        fi
+        
         echo "📁 Creating version directory: $VERSION_DIR"
         mkdir -p $VERSION_DIR
         
@@ -45,19 +52,34 @@ jobs:
         git fetch origin gh-pages
         git checkout gh-pages
         
-        # Копируем новую версию
-        VERSION_DIR="v${{ github.event.release.tag_name }}"
+        # Определяем имя папки версии (такое же как выше)
+        VERSION_NUMBER="${{ github.event.release.tag_name }}"
+        if [[ $VERSION_NUMBER == v* ]]; then
+          VERSION_DIR="$VERSION_NUMBER"
+        else
+          VERSION_DIR="v$VERSION_NUMBER"
+        fi
+        
         echo "🚀 Deploying version: $VERSION_DIR"
+        
+        # Копируем новую версию из рабочей директории
         cp -r ../$VERSION_DIR ./
         
         # Коммитим и пушим
         git add .
-        git commit -m "🚀 Deploy version ${{ github.event.release.tag_name }}"
+        git commit -m "🚀 Deploy version $VERSION_DIR"
         git push origin gh-pages
         
     - name: Show deployment info
       run: |
-        echo "🎉 Version ${{ github.event.release.tag_name }} deployed successfully!"
+        VERSION_NUMBER="${{ github.event.release.tag_name }}"
+        if [[ $VERSION_NUMBER == v* ]]; then
+          VERSION_DIR="$VERSION_NUMBER"
+        else
+          VERSION_DIR="v$VERSION_NUMBER"
+        fi
+        
+        echo "🎉 Version $VERSION_DIR deployed successfully!"
         echo "📱 Your app is available at:"
         echo "   Main site: https://ruslankrutik.github.io/lab4-web-app/"
-        echo "   Version ${{ github.event.release.tag_name }}: https://ruslankrutik.github.io/lab4-web-app/v${{ github.event.release.tag_name }}/"
+        echo "   Version $VERSION_DIR: https://ruslankrutik.github.io/lab4-web-app/$VERSION_DIR/"
