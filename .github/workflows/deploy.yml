@@ -3,17 +3,20 @@ name: Deploy to GitHub Pages
 on:
   release:
     types: [published]
-  workflow_dispatch:  # Разрешает ручной запуск
+  workflow_dispatch:
+
+permissions:
+  contents: write  # ✅ Даем права на запись
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     
     steps:
-    - name: Checkout main branch
+    - name: Checkout repository
       uses: actions/checkout@v4
       with:
-        ref: main
+        token: ${{ secrets.GITHUB_TOKEN }}
         
     - name: Setup Git
       run: |
@@ -34,22 +37,23 @@ jobs:
         echo "📋 Files in version directory:"
         ls -la $VERSION_DIR/
         
-    - name: Deploy to gh-pages branch
+    - name: Deploy to gh-pages
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
-        # Клонируем ветку gh-pages с использованием токена
-        git clone --branch gh-pages https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git gh-pages-folder
+        # Получаем ветку gh-pages
+        git fetch origin gh-pages
+        git checkout gh-pages
         
+        # Копируем новую версию
         VERSION_DIR="v${{ github.event.release.tag_name }}"
         echo "🚀 Deploying version: $VERSION_DIR"
+        cp -r ../$VERSION_DIR ./
         
-        # Копируем новую версию в gh-pages
-        cp -r $VERSION_DIR gh-pages-folder/
-        
-        # Переходим в папку gh-pages и коммитим
-        cd gh-pages-folder
+        # Коммитим и пушим
         git add .
         git commit -m "🚀 Deploy version ${{ github.event.release.tag_name }}"
-        git push
+        git push origin gh-pages
         
     - name: Show deployment info
       run: |
@@ -57,4 +61,3 @@ jobs:
         echo "📱 Your app is available at:"
         echo "   Main site: https://ruslankrutik.github.io/lab4-web-app/"
         echo "   Version ${{ github.event.release.tag_name }}: https://ruslankrutik.github.io/lab4-web-app/v${{ github.event.release.tag_name }}/"
-        echo "📊 All previous versions remain accessible in their respective folders"
