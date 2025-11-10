@@ -17,6 +17,7 @@ jobs:
       uses: actions/checkout@v4
       with:
         token: ${{ secrets.GITHUB_TOKEN }}
+        fetch-depth: 0
         
     - name: Setup Git
       run: |
@@ -25,15 +26,8 @@ jobs:
         
     - name: Create version directory
       run: |
-        # Убираем дублирование "v" в названии папки
-        VERSION_NUMBER="${{ github.event.release.tag_name }}"
-        # Если тег уже начинается с "v", используем как есть, иначе добавляем "v"
-        if [[ $VERSION_NUMBER == v* ]]; then
-          VERSION_DIR="$VERSION_NUMBER"
-        else
-          VERSION_DIR="v$VERSION_NUMBER"
-        fi
-        
+        # Создаем папку для текущей версии
+        VERSION_DIR="${{ github.event.release.tag_name }}"
         echo "📁 Creating version directory: $VERSION_DIR"
         mkdir -p $VERSION_DIR
         
@@ -48,22 +42,18 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
-        # Получаем ветку gh-pages
+        # Сохраняем папку версии перед переключением ветки
+        VERSION_DIR="${{ github.event.release.tag_name }}"
+        cp -r $VERSION_DIR /tmp/
+        
+        # Переключаемся на ветку gh-pages
         git fetch origin gh-pages
         git checkout gh-pages
         
-        # Определяем имя папки версии (такое же как выше)
-        VERSION_NUMBER="${{ github.event.release.tag_name }}"
-        if [[ $VERSION_NUMBER == v* ]]; then
-          VERSION_DIR="$VERSION_NUMBER"
-        else
-          VERSION_DIR="v$VERSION_NUMBER"
-        fi
+        # Восстанавливаем папку версии
+        cp -r /tmp/$VERSION_DIR ./
         
         echo "🚀 Deploying version: $VERSION_DIR"
-        
-        # Копируем новую версию из рабочей директории
-        cp -r ../$VERSION_DIR ./
         
         # Коммитим и пушим
         git add .
@@ -72,14 +62,9 @@ jobs:
         
     - name: Show deployment info
       run: |
-        VERSION_NUMBER="${{ github.event.release.tag_name }}"
-        if [[ $VERSION_NUMBER == v* ]]; then
-          VERSION_DIR="$VERSION_NUMBER"
-        else
-          VERSION_DIR="v$VERSION_NUMBER"
-        fi
-        
+        VERSION_DIR="${{ github.event.release.tag_name }}"
         echo "🎉 Version $VERSION_DIR deployed successfully!"
         echo "📱 Your app is available at:"
         echo "   Main site: https://ruslankrutik.github.io/lab4-web-app/"
         echo "   Version $VERSION_DIR: https://ruslankrutik.github.io/lab4-web-app/$VERSION_DIR/"
+        echo "📊 All previous versions remain accessible"
